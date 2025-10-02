@@ -1,8 +1,16 @@
+using AutoMapper;
+using DishesAPI.DbContexts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.Annotations;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// connection string from appSettings   
+builder.Services.AddDbContext<DishesDbContext>(o => o.UseSqlite(
+    builder.Configuration["ConnectionStrings:DishesDBConnectionString"]));
+    
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -17,6 +25,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -39,9 +48,9 @@ var summaries = new[]
     "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
 };
 
-app.MapGet("/weatherforecast", [EndpointDescription("Get Weather Forecast")] 
-        [SwaggerResponse(200, "success")]
-        [SwaggerResponse(500, "some failure")] () =>
+app.MapGet("/weatherforecast", [EndpointDescription("Get Weather Forecast")]
+[SwaggerResponse(200, "success")]
+[SwaggerResponse(500, "some failure")] () =>
 {
     var forecast = Enumerable.Range(1, 5).Select(index =>
         new WeatherForecast
@@ -54,6 +63,42 @@ app.MapGet("/weatherforecast", [EndpointDescription("Get Weather Forecast")]
     return forecast;
 })
 .WithName("GetWeatherForecast");
+
+app.MapGet("/dishes", [EndpointDescription("Get All Dishes")]
+[SwaggerResponse(200, "success")]
+[SwaggerResponse(500, "some failure")]
+async (DishesDbContext dbContext, IMapper mapper) =>
+{
+    return mapper.Map<IEnumerable<DishDto>>(await dbContext.Dishes.ToListAsync());
+})
+.WithName("GetAllDishes");
+
+app.MapGet("/dishes/{dishId:guid}", [EndpointDescription("Get the specific dish")]
+[SwaggerResponse(200, "success")]
+[SwaggerResponse(500, "some failure")]
+async (DishesDbContext dbContext, IMapper mapper, Guid dishId) =>
+{
+    return mapper.Map<DishDto>(await dbContext.Dishes.FirstOrDefaultAsync(d => d.Id == dishId));
+})
+.WithName("GetTheSpecificDish");
+
+app.MapGet("/dishes/{dishName}", [EndpointDescription("Get the specific dish by Name")]
+[SwaggerResponse(200, "success")]
+[SwaggerResponse(500, "some failure")]
+async (DishesDbContext dbContext, IMapper mapper, string dishName) =>
+{
+    return mapper.Map<DishDto>(await dbContext.Dishes.FirstOrDefaultAsync(d => d.Name == dishName));
+})
+.WithName("GetTheSpecificDishWithName");
+
+app.MapGet("/dishes/{dishId}/Ingredients", [EndpointDescription("Get the ingredients of the dish")] 
+        [SwaggerResponse(200, "success")]
+        [SwaggerResponse(500, "some failure")]
+async (DishesDbContext dbContext, IMapper mapper, Guid dishId) =>
+{
+    return mapper.Map<IEnumerable<IngredientDto>>((await dbContext.Dishes.Include(d => d.Ingredients).FirstOrDefaultAsync(d => d.Id == dishId))?.Ingredients);
+})
+.WithName("GetTheIngredeints");
 
 app.Run();
 
