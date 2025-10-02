@@ -1,0 +1,54 @@
+// For format details, see https://aka.ms/devcontainer.json. For config options, see the
+// README at: https://github.com/devcontainers/templates/tree/main/src/dotnet
+{
+	"name": "ASP.NET Minimal API",
+	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
+	"image": "mcr.microsoft.com/devcontainers/dotnet:1-9.0-bookworm",
+
+	// Features to add to the dev container. More info: https://containers.dev/features.
+	"features": {
+    	"ghcr.io/devcontainers/features/common-utils:2": {},
+        "ghcr.io/devcontainers/features/dotnet:2": {
+            "version": "none",
+            "dotnetRuntimeVersions": "9.0",
+            "aspNetCoreRuntimeVersions": "9.0"
+        },
+		"ghcr.io/devcontainers/features/powershell:1": {
+            "version": "latest"
+        }
+  	},
+
+	//Use 'forwardPorts' to make a list of ports inside the container available locally.
+	"forwardPorts": [5000, 5001],
+	"portsAttributes": {
+			"5001": {
+				"protocol": "https",
+				"label": "MinimalAPIApp",
+            	"onAutoForward": "notify"
+			}
+	},
+
+	// Use 'postCreateCommand' to run commands after the container is created.
+	"postCreateCommand": "dotnet restore",
+
+	"hostRequirements": {
+        "memory": "8gb",
+        "cpus": 2
+    },
+	// Configure tool-specific properties.
+	"customizations": {
+	// Configure properties specific to VS Code.
+	"vscode": {
+		// Add the IDs of extensions you want installed when the container is created.
+		"extensions": [
+				"streetsidesoftware.code-spell-checker",
+				"ms-dotnettools.vscode-dotnet-runtime",
+				"ms-dotnettools.csdevkit",
+				"ms-dotnetools.csharp"
+			]
+		}
+	},
+
+	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
+	"remoteUser": "root"
+}
