@@ -1,7 +1,6 @@
 using AutoMapper;
 using DishesAPI.DbContexts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -24,6 +23,15 @@ builder.Services.AddSwaggerGen(options =>
         Description = "An ASP.NET Core Minimal API for managing Dishes",
     });
 });
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowSwaggerUI", policy =>
+    {
+        policy.WithOrigins("https://glowing-system-g5v469jvgrq29545-5001.app.github.dev/") // Swagger UI origin
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 var app = builder.Build();
@@ -42,6 +50,8 @@ if (app.Environment.IsDevelopment())
 }
 app.UseStaticFiles();
 app.UseHttpsRedirection();
+app.UseCors("AllowSwaggerUI");
+
 
 var summaries = new[]
 {
@@ -72,6 +82,18 @@ async (DishesDbContext dbContext, IMapper mapper) =>
     return mapper.Map<IEnumerable<DishDto>>(await dbContext.Dishes.ToListAsync());
 })
 .WithName("GetAllDishes");
+
+// app.MapGet("/dishes", [EndpointDescription("Get All Dishes")]
+// [SwaggerResponse(200, "success")]
+// [SwaggerResponse(500, "some failure")]
+// async (DishesDbContext dbContext, IMapper mapper) =>
+// {
+//     //Console.WriteLine($"User Authenticated?{claimsPrincipal.Identity?.IsAuthenticated}");
+
+//     return mapper.Map<IEnumerable<DishDto>>(await dbContext.Dishes.ToListAsync());
+//     //return TypedResults.Ok(mapper.Map<IEnumerable<DishDto>>(await dbContext.Dishes.Where(d => name == null || d.Name.Contains(name)).ToListAsync()));
+// })
+// .WithName("GetAllDishes");
 
 app.MapGet("/dishes/{dishId:guid}", [EndpointDescription("Get the specific dish")]
 [SwaggerResponse(200, "success")]
